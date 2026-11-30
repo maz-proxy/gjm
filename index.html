@@ -11752,7 +11752,7 @@
             const product = productsById.get(scan.productId) || productsBySku.get(String(scan.sku || "").toLocaleLowerCase("id-ID"));
             const itemType = product?.itemGroup || scan.itemGroup || "";
             const itemName = product?.name || scan.name || "-";
-            return `<div class="layout-scan-row">${renderScanDetail(scan, { itemName, itemGroup: itemType, printMode })}</div>`;
+            return `<div class="layout-scan-row" data-layout-scan-product-id="${escapeHtml(scan.productId || "")}" data-layout-scan-sku="${escapeHtml(scan.sku || "")}">${renderScanDetail(scan, { itemName, itemGroup: itemType, printMode })}</div>`;
           }).join("") : `<div class="layout-record-empty">${query ? "Tidak ada scan yang cocok di rack ini." : "Belum ada scan."}</div>`;
           const manualRows = manualEntries.length
             ? renderManualEntryCards(manualEntries, { products, printMode })
