@@ -773,6 +773,10 @@
     .layout-scan-row.scan-over-target-highlight .layout-scan-detail[open] { animation: scan-over-target-row-pulse .8s ease-in-out infinite; background: var(--amber-soft); border-bottom-color: color-mix(in srgb, var(--amber) 48%, transparent); border-radius: 4px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--amber) 42%, transparent); }
     .layout-scan-row.scan-duplicate-match-highlight,
     .layout-scan-row.scan-duplicate-match-highlight .layout-scan-detail[open] { animation: scan-duplicate-match-row-pulse .8s ease-in-out infinite; background: #39ff14; border-bottom-color: #178a00; border-radius: 4px; box-shadow: inset 0 0 0 1px #178a00; color: #17320d; }
+    .layout-card.rack-quantity-navigation-target { background: #e6ffad !important; border-color: #178a00 !important; box-shadow: 0 0 0 3px #39ff14, 0 0 16px rgba(57, 255, 20, .75) !important; }
+    .layout-card.rack-quantity-navigation-target .layout-card-head { background: #b8ff6a !important; border-bottom-color: #178a00 !important; color: #17320d !important; }
+    .layout-scan-row.rack-quantity-navigation-target,
+    .layout-scan-row.rack-quantity-navigation-target .layout-scan-detail[open] { animation: none !important; background: #39ff14 !important; border-bottom-color: #178a00 !important; border-radius: 4px; box-shadow: inset 0 0 0 1px #178a00; color: #17320d !important; }
     @keyframes scan-over-target-row-pulse {
       0%, 100% { background-color: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--amber) 28%, transparent); }
       50% { background-color: var(--amber-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--amber) 68%, transparent); }
@@ -11435,6 +11439,16 @@
         target.classList.remove("rack-navigation-target");
       }, { once: true, capture: true });
     }
+    function highlightRackQuantityNavigationTarget(card) {
+      card.scrollIntoView({ behavior: "smooth", block: "center" });
+      card.classList.add("rack-quantity-navigation-target");
+      card.querySelectorAll(".layout-scan-row").forEach((row) => row.classList.add("rack-quantity-navigation-target"));
+      document.addEventListener("click", () => {
+        document.querySelectorAll(".rack-quantity-navigation-target").forEach((target) => {
+          target.classList.remove("rack-quantity-navigation-target");
+        });
+      }, { once: true, capture: true });
+    }
     function closeRecordedMasterNavigation({ restoreFocus = false } = {}) {
       const dialog = document.getElementById("recorded-master-navigation-dialog");
       const trigger = recordedMasterNavigationTrigger;
@@ -11529,7 +11543,7 @@
           notify("Kartu Rack untuk detail ini tidak dapat dibuka.");
           return;
         }
-        highlightNavigationTarget(card);
+        highlightRackQuantityNavigationTarget(card);
       });
     }
     function showRecordedEntryDetails(kind, productId, trigger) {
