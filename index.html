@@ -1935,9 +1935,8 @@
     .recorded-archive-head .recorded-view-tabs .button-secondary { background: #fff; border-color: rgba(255,255,255,.75); color: #285c4b; }
     .recorded-archive-head .recorded-view-tabs .button-secondary:not(.active):hover { background: #eaf5ef; border-color: #fff; }
     .recorded-archive-head .recorded-view-tabs .active { background: var(--green); border-color: var(--green); color: #fff; }
-    .recorded-archive-head .recorded-sheet-export-actions { display: flex; gap: 8px; justify-self: end; }
-    .recorded-archive-head .recorded-sheet-export-actions .button { background: #fff; border-color: rgba(255,255,255,.75); color: #285c4b; }
-    .recorded-archive-head .recorded-sheet-export-actions .button:hover { background: #eaf5ef; border-color: #fff; }
+    .recorded-archive-head #print-recorded-sheet { background: #fff; border-color: rgba(255,255,255,.75); color: #285c4b; justify-self: end; }
+    .recorded-archive-head #print-recorded-sheet:hover { background: #eaf5ef; border-color: #fff; }
     .recorded-view-actions { align-items: center; display: grid; gap: 12px; grid-template-columns: auto minmax(180px, 1fr) auto; margin: 0; }
     .recorded-view-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
     .recorded-view-tabs .active { background: var(--green); border-color: var(--green); color: #fff; }
@@ -1954,26 +1953,24 @@
       .recorded-view-actions { grid-template-columns: minmax(0, 1fr) auto; }
       .recorded-view-tabs { grid-column: 1 / -1; }
       .recorded-archive-search { grid-column: 1; grid-row: 2; max-width: none; }
-      .recorded-view-actions > .recorded-sheet-export-actions { grid-column: 2; grid-row: 2; }
+      .recorded-view-actions > #print-recorded-sheet { grid-column: 2; grid-row: 2; }
     }
     @media (max-width: 480px) {
       .recorded-view-actions { gap: 9px; }
       .recorded-view-tabs { gap: 5px; }
       .recorded-view-tabs .button { font-size: 10px; min-height: 34px; padding: 0 8px; }
       .recorded-archive-search .search-input { font-size: 10px; }
-      .recorded-sheet-export-actions { gap: 5px !important; }
-      .recorded-sheet-export-actions .button { font-size: 10px; min-height: 34px; padding: 0 9px; }
+      .recorded-view-actions > #print-recorded-sheet { font-size: 10px; min-height: 34px; padding: 0 9px; }
     }
     html.capacitor-android .recorded-view-actions { grid-template-columns: minmax(0, 1fr); }
     html.capacitor-android .recorded-view-tabs { grid-column: 1; }
     html.capacitor-android .recorded-archive-search { grid-column: 1; grid-row: auto; justify-self: stretch; max-width: none; }
-    html.capacitor-android .recorded-view-actions > .recorded-sheet-export-actions { grid-column: 1; grid-row: auto; justify-self: end; }
     html[data-theme="dark"] .recorded-archive-head { background: linear-gradient(115deg, #14372f, #1a5243 68%, #28654d); box-shadow: 0 3px 7px rgba(0,0,0,.2), 0 14px 30px rgba(0,0,0,.3), inset 0 1px rgba(255,255,255,.1); }
     html[data-theme="dark"] .recorded-archive-head .recorded-view-tabs .button-secondary { background: #1a2826; border-color: #344744; color: #e5efed; }
     html[data-theme="dark"] .recorded-archive-head .recorded-view-tabs .button-secondary:not(.active):hover { background: #243a34; border-color: #536b62; }
     html[data-theme="dark"] .recorded-archive-head .recorded-view-tabs .active { background: var(--green); border-color: var(--green); color: #fff; }
-    html[data-theme="dark"] .recorded-archive-head .recorded-sheet-export-actions .button { background: #1a2826; border-color: #344744; color: #e5efed; }
-    html[data-theme="dark"] .recorded-archive-head .recorded-sheet-export-actions .button:hover { background: #243a34; border-color: #536b62; }
+    html[data-theme="dark"] .recorded-archive-head #print-recorded-sheet { background: #1a2826; border-color: #344744; color: #e5efed; }
+    html[data-theme="dark"] .recorded-archive-head #print-recorded-sheet:hover { background: #243a34; border-color: #536b62; }
     @media print {
       #print-session-root { display: grid !important; padding: 0; }
       #print-session-root .completed-export-actions,
@@ -2063,8 +2060,8 @@
     html[data-accent="burgundy"] .recorded-archive-head .recorded-view-tabs .button-secondary { background: #f4dfe7; border-color: #e6c5d0; color: #531a30; }
     html[data-accent="burgundy"] .recorded-archive-head .recorded-view-tabs .button-secondary:not(.active):hover { background: #fbf0f3; border-color: #d9a1b4; }
     html[data-accent="burgundy"] .recorded-archive-head .recorded-view-tabs .active { background: #842b4b; border-color: #842b4b; color: #fff; }
-    html[data-accent="burgundy"] .recorded-archive-head .recorded-sheet-export-actions .button { background: #f4dfe7; border-color: #e6c5d0; color: #531a30; }
-    html[data-accent="burgundy"] .recorded-archive-head .recorded-sheet-export-actions .button:hover { background: #fbf0f3; border-color: #d9a1b4; }
+    html[data-accent="burgundy"] .recorded-archive-head #print-recorded-sheet { background: #f4dfe7; border-color: #e6c5d0; color: #531a30; }
+    html[data-accent="burgundy"] .recorded-archive-head #print-recorded-sheet:hover { background: #fbf0f3; border-color: #d9a1b4; }
     html[data-accent="burgundy"] .auth-card { background: #fff5f8; border-color: #e7cbd4; box-shadow: 0 22px 70px rgba(78,25,46,.2); }
     html[data-accent="burgundy"] .auth-input { background: #fffafb; border-color: #e4cbd3; }
     html[data-accent="burgundy"] .auth-input:focus { background: #fff; border-color: #b96a84; box-shadow: 0 0 0 3px rgba(132,43,75,.12); }
@@ -2153,8 +2150,8 @@
     html[data-accent="burgundy"][data-theme="dark"] .recorded-archive-head .recorded-view-tabs .button-secondary { background: #482b37; border-color: #634452; color: #f4dce4; }
     html[data-accent="burgundy"][data-theme="dark"] .recorded-archive-head .recorded-view-tabs .button-secondary:not(.active):hover { background: #572f40; border-color: #9a5369; }
     html[data-accent="burgundy"][data-theme="dark"] .recorded-archive-head .recorded-view-tabs .active { background: #9a3b5e; border-color: #9a3b5e; color: #fff; }
-    html[data-accent="burgundy"][data-theme="dark"] .recorded-archive-head .recorded-sheet-export-actions .button { background: #482b37; border-color: #634452; color: #f4dce4; }
-    html[data-accent="burgundy"][data-theme="dark"] .recorded-archive-head .recorded-sheet-export-actions .button:hover { background: #572f40; border-color: #9a5369; }
+    html[data-accent="burgundy"][data-theme="dark"] .recorded-archive-head #print-recorded-sheet { background: #482b37; border-color: #634452; color: #f4dce4; }
+    html[data-accent="burgundy"][data-theme="dark"] .recorded-archive-head #print-recorded-sheet:hover { background: #572f40; border-color: #9a5369; }
     html[data-accent="burgundy"][data-theme="dark"] .logout-confirm-dialog { background: #302127; border-color: #634452; box-shadow: 0 24px 70px rgba(0,0,0,.52); }
     html[data-accent="burgundy"][data-theme="dark"] .logout-confirm-dialog::backdrop { background: rgba(16, 8, 12, .74); }
     html[data-accent="burgundy"] .logout-confirm-dialog .dialog-head { background: linear-gradient(115deg, #f4dfe7, #fff8fa 82%); border-bottom-color: #ead1d9; border-top-color: #842b4b; }
@@ -3941,7 +3938,6 @@
       "Quantity diperbarui": "Quantity updated",
       "Hasil ekspor": "Export results",
       "Ekspor XLSX": "Export XLSX",
-      "Ekspor Spreadsheet": "Export Spreadsheet",
       "Unduh file sumber": "Download source file",
       "Simpan sebagai PDF": "Save as PDF",
       "Lembar Scan Layout": "Scan & Manual Sheet",
@@ -11930,10 +11926,7 @@
               <button class="button button-secondary${selectedRecordedSheet === "recap" ? " active" : ""}" type="button" role="tab" aria-selected="${selectedRecordedSheet === "recap"}" data-recorded-sheet="recap">Recap</button>
             </div>
             <div class="recorded-archive-search"><div class="search-wrap"><span class="search-icon" aria-hidden="true">⌕</span><input class="search-input" id="recorded-archive-search" type="search" placeholder="Cari item code, nama, atau SN" value="${escapeHtml(recordedArchiveSearchTerm)}" aria-label="Cari item code, nama, atau Serial Number dalam lembar arsip"></div></div>
-            <div class="recorded-sheet-export-actions" role="group" aria-label="Ekspor lembar arsip">
-              <button class="button button-secondary" id="export-recorded-sheet-spreadsheet" type="button">Ekspor Spreadsheet</button>
-              <button class="button button-primary" id="print-recorded-sheet" type="button"><svg class="print-button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/><path d="M18 12h.01"/></svg>Cetak</button>
-            </div>
+            <button class="button button-primary" id="print-recorded-sheet" type="button"><svg class="print-button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/><path d="M18 12h.01"/></svg>Cetak</button>
           </section>
         </section>
         <div id="recorded-sheet-content" class="recorded-sheet-content">${renderRecordedSheet(session, selectedRecordedSheet)}</div>
@@ -11948,13 +11941,11 @@
         .trim();
       return fileName || "Stock Opname";
     }
-    function openArchivePrintWindow(title, subtitle, content, brandName = "", picNames = [], session = null, options = {}) {
+    function openArchivePrintWindow(title, subtitle, content, brandName = "", picNames = [], session = null) {
       if (activeArchivePrintWindow && !activeArchivePrintWindow.closed) activeArchivePrintWindow.close();
       const printWindow = window.open("", "_blank");
       if (!printWindow) {
-        notify(options.spreadsheetFileName
-          ? (currentLanguage === "en" ? "Spreadsheet export was blocked by the browser. Allow pop-ups and try again." : "Ekspor spreadsheet diblokir browser. Izinkan pop-up lalu coba lagi.")
-          : (currentLanguage === "en" ? "Print window was blocked by the browser. Allow pop-ups to print." : "Jendela cetak diblokir browser. Izinkan pop-up untuk mencetak."));
+        notify(currentLanguage === "en" ? "Print window was blocked by the browser. Allow pop-ups to print." : "Jendela cetak diblokir browser. Izinkan pop-up untuk mencetak.");
         return null;
       }
       activeArchivePrintWindow = printWindow;
@@ -12203,22 +12194,6 @@
       };
       printWindow.document.getElementById("print-session-action")?.addEventListener("click", openPrintDialog);
       translateDocument(printWindow.document.body);
-      if (options.spreadsheetFileName) {
-        const exportDocument = printWindow.document.documentElement.cloneNode(true);
-        exportDocument.querySelector(".print-action-toolbar")?.remove();
-        const exportBody = exportDocument.querySelector("body");
-        if (exportBody) exportBody.style.padding = "0";
-        const spreadsheet = new Blob([`\uFEFF<!doctype html>${exportDocument.outerHTML}`], { type: "application/vnd.ms-excel;charset=utf-8" });
-        const downloadUrl = URL.createObjectURL(spreadsheet);
-        const downloadLink = document.createElement("a");
-        downloadLink.href = downloadUrl;
-        downloadLink.download = options.spreadsheetFileName;
-        document.body.append(downloadLink);
-        downloadLink.click();
-        downloadLink.remove();
-        setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
-        printWindow.close();
-      }
       return printWindow;
     }
     function printArchivedSession(button) {
@@ -12232,11 +12207,11 @@
       const subtitle = `${archivedSessionMonth(session)} · ${archivedSessionWeek(session)} · ${currentLanguage === "en" ? "Owner" : "Pemilik"}: ${sessionOwnerName(session)} · PIC 1: ${pics[0] || unset} · PIC 2: ${pics[1] || unset} · ${currentLanguage === "en" ? "Completed" : "Selesai"} ${formatDate(session.finishedAt, { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}`;
       openArchivePrintWindow(`${session.workspaceName || (currentLanguage === "en" ? "Stock opname session" : "Sesi opname")} · ${currentLanguage === "en" ? "Stock Reconciliation" : "Stock Opname"}`, subtitle, renderCompletedSessionDetails(session, true), session.workspaceName, pics, session);
     }
-    function getRecordedSheetPrintDetails() {
+    function printRecordedSheet() {
       const session = state.sessions.find((item) => item.id === selectedRecordedSessionId);
       if (!session?.snapshot) {
-        notify(currentLanguage === "en" ? "Archive not found." : "Arsip tidak ditemukan.");
-        return null;
+        notify("Arsip tidak ditemukan untuk dicetak.");
+        return;
       }
       const sheetName = selectedRecordedSheet === "layouts" ? "Scan & Manual" : selectedRecordedSheet === "result" ? "Reconciliation" : selectedRecordedSheet === "master" ? "Master VEF" : "Recap";
       const pics = session.picNames || [];
@@ -12250,25 +12225,7 @@
         { label: currentLanguage === "en" ? "Start" : "Mulai", value: session.startedAt ? formatDate(session.startedAt, dateOptions) : unavailable },
         { label: currentLanguage === "en" ? "Completed" : "Selesai", value: session.finishedAt ? formatDate(session.finishedAt, dateOptions) : unavailable }
       ];
-      return {
-        session,
-        sheetName,
-        pics,
-        title: `${session.workspaceName || (currentLanguage === "en" ? "Stock opname session" : "Sesi opname")} · ${translateText(sheetName)}`,
-        subtitle,
-        content: renderRecordedSheet(session, selectedRecordedSheet, true)
-      };
-    }
-    function printRecordedSheet() {
-      const details = getRecordedSheetPrintDetails();
-      if (!details) return;
-      openArchivePrintWindow(details.title, details.subtitle, details.content, details.session.workspaceName, details.pics, details.session);
-    }
-    function exportRecordedSheetSpreadsheet() {
-      const details = getRecordedSheetPrintDetails();
-      if (!details) return;
-      const fileName = `${archivePdfFileName(details.session)} - ${details.sheetName}.xls`;
-      openArchivePrintWindow(details.title, details.subtitle, details.content, details.session.workspaceName, details.pics, details.session, { spreadsheetFileName: fileName });
+      openArchivePrintWindow(`${session.workspaceName || (currentLanguage === "en" ? "Stock opname session" : "Sesi opname")} · ${translateText(sheetName)}`, subtitle, renderRecordedSheet(session, selectedRecordedSheet, true), session.workspaceName, pics, session);
     }
 
     function renderWorkspaceSchedule() {
@@ -13919,7 +13876,6 @@
         next?.focus();
         next?.setSelectionRange(cursor, cursor);
       });
-      document.getElementById("export-recorded-sheet-spreadsheet")?.addEventListener("click", exportRecordedSheetSpreadsheet);
       document.getElementById("print-recorded-sheet")?.addEventListener("click", printRecordedSheet);
       document.querySelectorAll("[data-pj-product]").forEach((button) => button.addEventListener("click", () => openPjEntryDialog(button.dataset.pjProduct)));
       document.querySelectorAll("[data-inbound-product]").forEach((button) => button.addEventListener("click", () => openInboundEntryDialog(button.dataset.inboundProduct)));
