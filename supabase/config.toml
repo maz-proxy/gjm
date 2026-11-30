@@ -15,6 +15,8 @@ site_url = "https://maz.is-local.org"
 additional_redirect_urls = [
   "https://maz.is-local.org/**",
   "https://www.maz.is-local.org/**",
+  "https://localhost",
+  "https://localhost/**",
   "https://gjm-m-maz.vercel.app/",
   "https://gjm-m-maz.vercel.app/**",
   "https://gjm-*-m-maz.vercel.app",

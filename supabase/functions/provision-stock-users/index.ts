@@ -8,6 +8,7 @@ const localOrigins = new Set([
   "http://localhost:8000",
   "http://127.0.0.1:8080",
   "http://localhost:8080",
+  "https://localhost",
 ]);
 const usernames = [
   "indra", "dinar", "beni", "rosadi", "ivan", "iyant", "arief",
