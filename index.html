@@ -773,10 +773,10 @@
     .layout-scan-row.scan-over-target-highlight .layout-scan-detail[open] { animation: scan-over-target-row-pulse .8s ease-in-out infinite; background: var(--amber-soft); border-bottom-color: color-mix(in srgb, var(--amber) 48%, transparent); border-radius: 4px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--amber) 42%, transparent); }
     .layout-scan-row.scan-duplicate-match-highlight,
     .layout-scan-row.scan-duplicate-match-highlight .layout-scan-detail[open] { animation: scan-duplicate-match-row-pulse .8s ease-in-out infinite; background: #39ff14; border-bottom-color: #178a00; border-radius: 4px; box-shadow: inset 0 0 0 1px #178a00; color: #17320d; }
-    .layout-card.rack-quantity-navigation-target { background: #e6ffad !important; border-color: #178a00 !important; box-shadow: 0 0 0 3px #39ff14, 0 0 16px rgba(57, 255, 20, .75) !important; }
-    .layout-card.rack-quantity-navigation-target .layout-card-head { background: #b8ff6a !important; border-bottom-color: #178a00 !important; color: #17320d !important; }
-    .layout-scan-row.rack-quantity-navigation-target,
-    .layout-scan-row.rack-quantity-navigation-target .layout-scan-detail[open] { animation: none !important; background: #39ff14 !important; border-bottom-color: #178a00 !important; border-radius: 4px; box-shadow: inset 0 0 0 1px #178a00; color: #17320d !important; }
+    .layout-scan-row.rack-item-navigation-target,
+    .layout-scan-row.rack-item-navigation-target .layout-scan-detail[open] { animation: none !important; background: #39ff14 !important; border-bottom-color: #178a00 !important; border-radius: 4px; box-shadow: inset 0 0 0 1px #178a00; color: #17320d !important; }
+    .manual-item-details.rack-item-navigation-target,
+    .manual-item-details.rack-item-navigation-target .manual-item-summary { background: #39ff14 !important; border-radius: 4px; box-shadow: inset 0 0 0 1px #178a00; color: #17320d !important; }
     @keyframes scan-over-target-row-pulse {
       0%, 100% { background-color: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--amber) 28%, transparent); }
       50% { background-color: var(--amber-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--amber) 68%, transparent); }
@@ -8694,7 +8694,7 @@
         const name = product?.name || firstEntry.name || "-";
         const total = group.reduce((sum, entry) => sum + Number(entry.quantity || 0), 0);
         const entryRows = group.slice().reverse().map((entry) => `<div class="manual-item-entry ${entry.id === latestEntryId ? "is-latest" : ""}" data-manual-entry="${escapeHtml(entry.id)}"><span>${formatNumber(entry.quantity)} Pcs${entry.createdAt ? ` · ${escapeHtml(formatDate(entry.createdAt, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }))}` : ""}</span>${canDelete ? `<button class="layout-delete" type="button" data-delete-manual="${escapeHtml(entry.id)}" aria-label="Hapus input manual ${escapeHtml(sku)} sebanyak ${formatNumber(entry.quantity)}" title="Hapus input manual">×</button>` : ""}</div>`).join("");
-        return `<details class="manual-item-details"${printMode ? " open" : ""} data-manual-product-entry="${escapeHtml(firstEntry.productId || firstEntry.sku)}"><summary class="manual-item-summary"><span class="manual-item-heading"><span class="manual-item-sku">${escapeHtml(sku)}</span><span class="manual-item-name">${escapeHtml(name)}</span></span><span class="manual-item-total">${formatNumber(total)} Pcs</span></summary><div class="manual-item-expanded">${entryRows}</div></details>`;
+        return `<details class="manual-item-details"${printMode ? " open" : ""} data-manual-product-entry="${escapeHtml(firstEntry.productId || firstEntry.sku)}" data-manual-product-id="${escapeHtml(firstEntry.productId || "")}" data-manual-sku="${escapeHtml(firstEntry.sku || "")}"><summary class="manual-item-summary"><span class="manual-item-heading"><span class="manual-item-sku">${escapeHtml(sku)}</span><span class="manual-item-name">${escapeHtml(name)}</span></span><span class="manual-item-total">${formatNumber(total)} Pcs</span></summary><div class="manual-item-expanded">${entryRows}</div></details>`;
       }).join("");
     }
 
@@ -8770,7 +8770,7 @@
             : overTargetScanIds.has(scan.id)
               ? " scan-over-target-highlight"
               : scanIssueHighlightIds.has(scan.id) ? " scan-issue-highlight" : "";
-          return `<div class="layout-scan-row${rowHighlightClass}" data-layout-scan-row="${escapeHtml(scan.id)}">${renderScanDetail(scan)}${canUseRack ? `<button class="layout-delete" type="button" data-delete-scan="${escapeHtml(scan.id)}" aria-label="Hapus scan ${escapeHtml(scan.serial)}" title="Hapus scan">×</button>` : ""}</div>`;
+          return `<div class="layout-scan-row${rowHighlightClass}" data-layout-scan-row="${escapeHtml(scan.id)}" data-layout-scan-product-id="${escapeHtml(scan.productId || "")}" data-layout-scan-sku="${escapeHtml(scan.sku || "")}">${renderScanDetail(scan)}${canUseRack ? `<button class="layout-delete" type="button" data-delete-scan="${escapeHtml(scan.id)}" aria-label="Hapus scan ${escapeHtml(scan.serial)}" title="Hapus scan">×</button>` : ""}</div>`;
         }).join("") : `<div class="layout-record-empty">${searchQuery ? "Tidak ada scan yang cocok dengan pencarian." : "Belum ada scan."}</div>`;
         const manualRows = visibleManualEntries.length
           ? renderManualEntryCards(visibleManualEntries, { products: state.products, canDelete: canUseRack, latestEntryId: lastManualEntryId })
@@ -11439,13 +11439,24 @@
         target.classList.remove("rack-navigation-target");
       }, { once: true, capture: true });
     }
-    function highlightRackQuantityNavigationTarget(card) {
-      card.scrollIntoView({ behavior: "smooth", block: "center" });
-      card.classList.add("rack-quantity-navigation-target");
-      card.querySelectorAll(".layout-scan-row").forEach((row) => row.classList.add("rack-quantity-navigation-target"));
+    function highlightRackQuantityNavigationTarget(card, kind, productId, sku) {
+      highlightNavigationTarget(card);
+      if (kind === "scan") {
+        card.querySelectorAll(".layout-scan-row").forEach((row) => {
+          if (row.dataset.layoutScanProductId === productId || (!row.dataset.layoutScanProductId && row.dataset.layoutScanSku === sku)) {
+            row.classList.add("rack-item-navigation-target");
+          }
+        });
+      } else if (kind === "manual") {
+        card.querySelectorAll(".manual-item-details").forEach((item) => {
+          if (item.dataset.manualProductId === productId || (!item.dataset.manualProductId && item.dataset.manualSku === sku)) {
+            item.classList.add("rack-item-navigation-target");
+          }
+        });
+      }
       document.addEventListener("click", () => {
-        document.querySelectorAll(".rack-quantity-navigation-target").forEach((target) => {
-          target.classList.remove("rack-quantity-navigation-target");
+        document.querySelectorAll(".rack-item-navigation-target").forEach((target) => {
+          target.classList.remove("rack-item-navigation-target");
         });
       }, { once: true, capture: true });
     }
@@ -11502,7 +11513,7 @@
         highlightNavigationTarget(row);
       });
     }
-    function openRackFromRecordedEntry(layout) {
+    function openRackFromRecordedEntry(layout, kind, productId, sku) {
       if (currentPage === "recorded-archive") {
         const session = state.sessions.find((item) => item.id === selectedRecordedSessionId && item.snapshot);
         const snapshot = session?.snapshot;
@@ -11524,7 +11535,7 @@
             notify("Kartu Rack pada arsip ini tidak dapat dibuka.");
             return;
           }
-          highlightRackQuantityNavigationTarget(card);
+          highlightRackQuantityNavigationTarget(card, kind, productId, sku);
         });
         return;
       }
@@ -11543,7 +11554,7 @@
           notify("Kartu Rack untuk detail ini tidak dapat dibuka.");
           return;
         }
-        highlightRackQuantityNavigationTarget(card);
+        highlightRackQuantityNavigationTarget(card, kind, productId, sku);
       });
     }
     function showRecordedEntryDetails(kind, productId, trigger) {
@@ -11603,7 +11614,7 @@
         rackSummary.innerHTML = [...rackQuantities.entries()]
           .sort(([, left], [, right]) => left.name.localeCompare(right.name, "id-ID", { numeric: true }))
           .map(([, rack]) => rack.layout
-            ? `<button class="recorded-entry-rack-item" type="button" data-open-rack="${escapeHtml(rack.layout)}" aria-label="Buka kartu ${escapeHtml(rack.name)}"><span>${escapeHtml(rack.name)}</span><strong>${formatNumber(rack.quantity)}</strong></button>`
+            ? `<button class="recorded-entry-rack-item" type="button" data-open-rack="${escapeHtml(rack.layout)}" data-open-kind="${escapeHtml(kind)}" data-open-product-id="${escapeHtml(product.id)}" data-open-sku="${escapeHtml(product.sku || "")}" aria-label="Buka kartu ${escapeHtml(rack.name)}"><span>${escapeHtml(rack.name)}</span><strong>${formatNumber(rack.quantity)}</strong></button>`
             : `<div class="recorded-entry-rack-item"><span>${escapeHtml(rack.name)}</span><strong>${formatNumber(rack.quantity)}</strong></div>`)
           .join("");
         rackSummary.hidden = rackQuantities.size === 0;
@@ -11619,7 +11630,7 @@
             ? formatDate(date, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
             : "-";
           const rackCell = entry.layout
-            ? `<button class="recorded-entry-rack-link" type="button" data-open-rack="${escapeHtml(entry.layout)}">${escapeHtml(entryRackLabel(entry.layout))}</button>`
+            ? `<button class="recorded-entry-rack-link" type="button" data-open-rack="${escapeHtml(entry.layout)}" data-open-kind="${escapeHtml(kind)}" data-open-product-id="${escapeHtml(product.id)}" data-open-sku="${escapeHtml(product.sku || "")}">${escapeHtml(entryRackLabel(entry.layout))}</button>`
             : escapeHtml(entryRackLabel(entry.layout));
           return `<div class="recorded-detail-row"><span class="recorded-detail-cell" data-user-content>${escapeHtml(isScan ? entry.serial || "-" : entry.sku || product.sku || "-")}</span><span class="recorded-detail-cell" data-user-content>${isScan ? escapeHtml(entry.sku || product.sku || "-") : `${formatNumber(Number(entry.quantity || 0))} Pcs`}</span><span class="recorded-detail-cell">${rackCell}</span><span class="recorded-detail-cell">${escapeHtml(formattedDate)}</span></div>`;
         }).join("")}</div></div>` : ""
@@ -15613,7 +15624,7 @@
     document.addEventListener("click", (event) => {
       const rackLink = event.target.closest("[data-open-rack]");
       if (rackLink) {
-        openRackFromRecordedEntry(rackLink.dataset.openRack);
+        openRackFromRecordedEntry(rackLink.dataset.openRack, rackLink.dataset.openKind, rackLink.dataset.openProductId, rackLink.dataset.openSku);
         return;
       }
       const recordedMasterButton = event.target.closest("[data-open-recorded-master]");
