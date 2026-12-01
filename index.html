@@ -57,6 +57,7 @@
     .app-shell.sidebar-collapsed.sidebar-expanded { --sidebar-center-offset: 120px; grid-template-columns: 240px minmax(0, 1fr); }
     .sidebar { background: linear-gradient(180deg, #245b3d 0%, #194a32 100%); border-right: 1px solid #194a32; box-shadow: 5px 0 24px rgba(33, 61, 40, .12); color: #f4f8f2; display: flex; flex-direction: column; height: 100vh; overflow-y: auto; padding: 27px 17px 18px; position: sticky; top: 0; }
     .app-shell, .sidebar { transition: grid-template-columns .22s ease, padding .22s ease; }
+    html.tablet-touch-sidebar .app-shell, html.tablet-touch-sidebar .sidebar { transition-duration: .32s; transition-timing-function: cubic-bezier(.2,.8,.2,1); }
     .workspace-main-viewport { grid-column: 2; min-width: 0; overflow-x: clip; }
     .brand { align-items: center; display: flex; gap: 11px; padding: 0 11px; }
     .brand-copy { min-width: 0; }
@@ -2472,7 +2473,9 @@
     @media (prefers-reduced-motion: reduce) {
       html.mobile-drawer-enabled .app-shell > .sidebar,
       html.mobile-drawer-enabled .android-sidebar-handle,
-      html.mobile-drawer-enabled .android-sidebar-backdrop { transition: none; }
+      html.mobile-drawer-enabled .android-sidebar-backdrop,
+      html.tablet-touch-sidebar .app-shell,
+      html.tablet-touch-sidebar .sidebar { transition: none; }
     }
     html[data-accent="burgundy"] {
       --accent-deep: #4e192e;
@@ -15386,12 +15389,17 @@
     const androidSidebarHandle = document.querySelector(".android-sidebar-handle");
     const androidSidebarBackdrop = document.querySelector(".android-sidebar-backdrop");
     const mobilePortraitQuery = window.matchMedia("(max-width: 767px) and (orientation: portrait)");
+    const tabletSidebarQuery = window.matchMedia("(min-width: 768px)");
     const androidSidebarPositionKey = "stock-opname-mobile-menu-position";
     let androidSidebarDrag = null;
     let androidSidebarPosition = null;
     let suppressSidebarClick = false;
     function isMobileDrawerEnabled() {
       return mobilePortraitQuery.matches;
+    }
+    function isTabletTouchInput(event) {
+      return tabletSidebarQuery.matches && !isMobileDrawerEnabled()
+        && (event.pointerType === "touch" || event.pointerType === "pen");
     }
     function applyAndroidSidebarPosition() {
       document.documentElement.classList.toggle("android-nav-right", androidSidebarPosition?.side === "right");
@@ -15525,6 +15533,17 @@
     window.addEventListener("storage", (event) => {
       if (event.key === idleActivityStorageKey && event.newValue) checkIdleSession();
     });
+    document.addEventListener("pointerdown", (event) => {
+      if (!isTabletTouchInput(event)) return;
+      document.documentElement.classList.add("tablet-touch-sidebar");
+      if (sidebar.contains(event.target)) {
+        if (appShell.classList.contains("sidebar-collapsed")) {
+          appShell.classList.add("sidebar-expanded");
+        }
+        return;
+      }
+      appShell.classList.remove("sidebar-expanded");
+    }, { capture: true, passive: true });
     sidebarToggle.addEventListener("click", () => {
       if (isMobileDrawerEnabled()) {
         setAndroidNavigationOpen(false);
@@ -15537,12 +15556,14 @@
       sidebarToggle.title = collapsed ? "Lebarkan menu" : "Ciutkan menu";
       sidebarToggle.textContent = collapsed ? "»" : "«";
     });
-    sidebar.addEventListener("pointerenter", () => {
+    sidebar.addEventListener("pointerenter", (event) => {
+      if (event.pointerType !== "mouse") return;
       if (appShell.classList.contains("sidebar-collapsed")) {
         appShell.classList.add("sidebar-expanded");
       }
     });
-    sidebar.addEventListener("pointerleave", () => {
+    sidebar.addEventListener("pointerleave", (event) => {
+      if (event.pointerType !== "mouse") return;
       appShell.classList.remove("sidebar-expanded");
     });
     document.addEventListener("click", (event) => {
