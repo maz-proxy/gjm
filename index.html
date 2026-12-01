@@ -4759,6 +4759,7 @@
     let sharedStateReady = false;
     let sharedStateChannel = null;
     let sharedStateRealtimeConnected = false;
+    let pendingRealtimeSharedStateRow = null;
     let refreshPending = false;
     let remoteUpdatedAt = "";
     let remoteVersion = null;
@@ -6833,6 +6834,7 @@
       refreshTimer = null;
       refreshTimerIntervalMs = 0;
       sharedStateRealtimeConnected = false;
+      pendingRealtimeSharedStateRow = null;
       refreshRetryTimer = null;
       refreshRetryAttempt = 0;
       saveRetryAttempt = 0;
@@ -7086,6 +7088,34 @@
       }, intervalMs);
       refreshTimerIntervalMs = intervalMs;
     }
+    function isSharedStateRealtimeRow(row) {
+      const version = Number(row?.version);
+      return row?.id === SHARED_STATE_ROW_ID
+        && row.version !== null
+        && row.version !== undefined
+        && Number.isFinite(version)
+        && version >= 1
+        && row.data !== null
+        && typeof row.data === "object"
+        && !Array.isArray(row.data);
+    }
+    function queueRealtimeSharedStateRow(row) {
+      if (!isSharedStateRealtimeRow(row) || Number(row.version) <= Number(remoteVersion || 0)) return;
+      if (!pendingRealtimeSharedStateRow || Number(row.version) > Number(pendingRealtimeSharedStateRow.version)) {
+        pendingRealtimeSharedStateRow = row;
+      }
+    }
+    function processPendingSharedStateRefresh() {
+      if (!authSession || !sharedStateReady || refreshInProgress || saveInProgress || syncTimer) return;
+      if (pendingRealtimeSharedStateRow) {
+        const row = pendingRealtimeSharedStateRow;
+        pendingRealtimeSharedStateRow = null;
+        void refreshSharedState(row);
+      } else if (refreshPending && !refreshRetryTimer) {
+        refreshPending = false;
+        void refreshSharedState();
+      }
+    }
     function startSharedStateChannel() {
       stopSharedStateChannel();
       const channel = supabaseClient.channel(SHARED_STATE_CHANNEL_NAME);
@@ -7097,7 +7127,9 @@
           table: SHARED_STATE_TABLE,
           filter: `id=eq.${SHARED_STATE_ROW_ID}`
         }, (payload) => {
-          if (sharedStateChannel === channel && payload.new?.id === SHARED_STATE_ROW_ID) void refreshSharedState();
+          if (sharedStateChannel !== channel || payload.new?.id !== SHARED_STATE_ROW_ID) return;
+          if (isSharedStateRealtimeRow(payload.new)) void refreshSharedState(payload.new);
+          else void refreshSharedState();
         })
         .subscribe((status, error) => {
           if (sharedStateChannel !== channel) return;
@@ -7254,9 +7286,15 @@
             return;
           }
 
-          const { data: row, error: readError } = await readSharedState();
+          let row = pendingRealtimeSharedStateRow;
+          if (isSharedStateRealtimeRow(row) && Number(row.version) > Number(remoteVersion || 0)) {
+            pendingRealtimeSharedStateRow = null;
+          } else {
+            const response = await readSharedState();
+            if (response.error) throw response.error;
+            row = response.data;
+          }
           if (authSession?.user?.id !== savingUserId || !sharedStateReady) return;
-          if (readError) throw readError;
           if (!row) throw new Error("Data workspace bersama tidak ditemukan saat menggabungkan perubahan.");
           const previousActiveData = stableSerialize(activeWorkspace()?.data || {});
           const previousNonChatState = serializeStateWithoutChat(state);
@@ -7322,26 +7360,39 @@
           clearTimeout(syncTimer);
           syncTimer = setTimeout(saveSharedState, 100);
         }
-        if (refreshPending && authSession && sharedStateReady) {
-          refreshPending = false;
-          void refreshSharedState();
-        }
+        processPendingSharedStateRefresh();
       }
     }
-    async function refreshSharedState() {
+    async function refreshSharedState(realtimeRow = null) {
       if (!authSession || !sharedStateReady || navigator.onLine === false) return;
       if (refreshInProgress || saveInProgress || syncTimer) {
-        refreshPending = true;
+        if (isSharedStateRealtimeRow(realtimeRow)) queueRealtimeSharedStateRow(realtimeRow);
+        else refreshPending = true;
+        return;
+      }
+      if (pendingRealtimeSharedStateRow) {
+        if (!isSharedStateRealtimeRow(realtimeRow)
+          || Number(pendingRealtimeSharedStateRow.version) > Number(realtimeRow.version)) {
+          realtimeRow = pendingRealtimeSharedStateRow;
+        }
+        pendingRealtimeSharedStateRow = null;
+      }
+      if (isSharedStateRealtimeRow(realtimeRow) && Number(realtimeRow.version) <= Number(remoteVersion || 0)) {
+        processPendingSharedStateRefresh();
         return;
       }
       refreshInProgress = true;
       const refreshingUserId = authSession.user.id;
       try {
-        const response = await readSharedState();
-        if (response.error) throw response.error;
-        const row = response.data;
+        let row = realtimeRow;
+        if (!row) {
+          const response = await readSharedState();
+          if (response.error) throw response.error;
+          row = response.data;
+        }
         if (authSession?.user?.id !== refreshingUserId || !sharedStateReady) return;
         if (!row) throw new Error("Data workspace bersama tidak ditemukan.");
+        if (Number.isFinite(Number(row.version)) && Number(row.version) < Number(remoteVersion || 0)) return;
         resetSharedSyncFailures("read");
         const remoteState = normalizeSharedState(row.data);
         if (row.version !== remoteVersion && stableSerialize(remoteState) !== lastSyncedState) {
@@ -7382,10 +7433,7 @@
         if (isTransientSyncError(error)) scheduleSharedSyncRetry("read");
       } finally {
         refreshInProgress = false;
-        if (refreshPending && authSession && sharedStateReady && !saveInProgress && !syncTimer && !refreshRetryTimer) {
-          refreshPending = false;
-          void refreshSharedState();
-        }
+        processPendingSharedStateRefresh();
       }
     }
     function resumeSharedStateSync(immediate = false) {
