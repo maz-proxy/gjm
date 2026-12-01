@@ -4285,6 +4285,7 @@
     const SHARED_STATE_ROW_ID = "stock-opname-team";
     const SHARED_STATE_TABLE = "stock_opname_state";
     const SHARED_STATE_CHANNEL_NAME = "stock-opname-state:stock-opname-team";
+    const SHARED_STATE_READ_TIMEOUT_MS = 15000;
     const SHARED_STATE_FALLBACK_REFRESH_INTERVAL_MS = 30000;
     const WORKBOOK_ARCHIVE_BUCKET = "stock-opname-workbooks";
     const CHAT_ATTACHMENT_BUCKET = "stock-opname-chat-attachments";
@@ -7056,7 +7057,27 @@
       }
     }
     async function readSharedState() {
-      return supabaseClient.from(SHARED_STATE_TABLE).select("data, updated_at, version").eq("id", SHARED_STATE_ROW_ID).maybeSingle();
+      const controller = new AbortController();
+      let timeoutId;
+      const request = supabaseClient.from(SHARED_STATE_TABLE)
+        .select("data, updated_at, version")
+        .eq("id", SHARED_STATE_ROW_ID)
+        .abortSignal(controller.signal)
+        .maybeSingle();
+      const timeout = new Promise((resolve) => {
+        timeoutId = setTimeout(() => {
+          resolve({
+            data: null,
+            error: Object.assign(new Error("Shared workspace data request timed out."), { status: 408 })
+          });
+          controller.abort();
+        }, SHARED_STATE_READ_TIMEOUT_MS);
+      });
+      try {
+        return await Promise.race([request, timeout]);
+      } finally {
+        clearTimeout(timeoutId);
+      }
     }
     function stopSharedStateChannel() {
       sharedStateRealtimeConnected = false;
