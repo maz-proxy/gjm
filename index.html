@@ -11206,7 +11206,7 @@
         return `<li class="dashboard-recorded-brand"><span class="dashboard-recorded-logo">${logo}</span><span class="dashboard-recorded-brand-copy"><strong class="dashboard-recorded-brand-title" data-user-content>${escapeHtml(name)}</strong><span class="dashboard-recorded-brand-period">${escapeHtml(archivedSessionMonth(session))} · ${escapeHtml(archivedSessionWeek(session))}</span></span></li>`;
       }).join("");
       const workspaceStats = state.workspaces
-        .filter((workspace) => workspace.data.activeSession.status === "active" && workspaceHasStarted(workspace) && reconciliationHasStarted(workspace.data.activeSession))
+        .filter((workspace) => workspace.data.activeSession.status === "active" && workspaceHasStarted(workspace))
         .map((workspace) => ({ workspace, stats: getWorkspaceDashboardStats(workspace) }));
       const total = workspaceStats.reduce((sum, item) => ({
         active: sum.active + 1,
