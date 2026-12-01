@@ -13450,31 +13450,37 @@
         focusChatInput();
       });
     }
+    let chatToggleEventsBound = false;
     function bindChatEvents() {
       void hydrateChatAttachments();
       void loadChatMentionDirectory();
-      document.getElementById("chat-toggle")?.addEventListener("click", () => {
-        unlockChatAudio();
-        chatOpenedFromPreview = false;
-        markChatMessagesRead();
-        chatMentionDraftNames = [];
-        chatPanelOpen = !chatPanelOpen;
-        if (chatPanelOpen) {
-          if (chatMentionDirectoryError) chatMentionDirectoryUserId = "";
-          chatArchiveOpen = false;
-          if (archiveExpiredChatMessages()) persist();
-          chatIncomingPreview = null;
-          clearTimeout(chatIncomingPreviewTimer);
-          chatIncomingPreviewTimer = null;
-          chatEditingMessageId = "";
-          chatReplyTo = null;
-        }
-        refreshChatWidget();
-        if (chatPanelOpen) {
-          scrollChatToLatest();
-          focusChatInput();
-        }
-      });
+      if (!chatToggleEventsBound) {
+        document.addEventListener("click", (event) => {
+          const toggle = event.target instanceof Element ? event.target.closest("#chat-toggle") : null;
+          if (!toggle) return;
+          unlockChatAudio();
+          chatOpenedFromPreview = false;
+          markChatMessagesRead();
+          chatMentionDraftNames = [];
+          chatPanelOpen = !chatPanelOpen;
+          if (chatPanelOpen) {
+            if (chatMentionDirectoryError) chatMentionDirectoryUserId = "";
+            chatArchiveOpen = false;
+            if (archiveExpiredChatMessages()) persist();
+            chatIncomingPreview = null;
+            clearTimeout(chatIncomingPreviewTimer);
+            chatIncomingPreviewTimer = null;
+            chatEditingMessageId = "";
+            chatReplyTo = null;
+          }
+          refreshChatWidget();
+          if (chatPanelOpen) {
+            scrollChatToLatest();
+            focusChatInput();
+          }
+        });
+        chatToggleEventsBound = true;
+      }
       document.getElementById("chat-close")?.addEventListener("click", () => {
         chatPanelOpen = false;
         chatArchiveOpen = false;
