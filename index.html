@@ -1183,6 +1183,13 @@
     .dashboard-chart-row .workspace-brand-icon img { height: 34px; width: 34px; }
     .dashboard-chart-name { font-size: 10px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .dashboard-chart-count { color: var(--muted); font-size: 9px; text-align: right; white-space: nowrap; }
+    .dashboard-sync-status { align-items: center; border-radius: 999px; display: inline-flex; font-size: 9px; font-weight: 700; gap: 5px; grid-column: 1 / -1; justify-self: start; padding: 4px 8px; }
+    .dashboard-sync-status::before { background: currentColor; border-radius: 50%; content: ""; height: 6px; width: 6px; }
+    .dashboard-sync-status[data-sync-state="synced"] { background: #e8f4e9; color: #267345; }
+    .dashboard-sync-status[data-sync-state="syncing"] { animation: dashboard-sync-pulse 1.4s ease-in-out infinite; background: #e7f1fb; color: #2867a0; }
+    .dashboard-sync-status[data-sync-state="pending"] { background: #fff3d8; color: #94620a; }
+    .dashboard-sync-status[data-sync-state="offline"] { background: #edf0f2; color: #5d6871; }
+    @keyframes dashboard-sync-pulse { 50% { opacity: .58; } }
     .dashboard-bar-track { align-self: center; background: #edf1eb; border-radius: 99px; height: 8px; overflow: hidden; }
     .dashboard-bar-fill { background: linear-gradient(90deg, #286344, #86b36a); border-radius: inherit; height: 100%; transition: width .55s cubic-bezier(.2,.75,.25,1); }
     .dashboard-empty { color: var(--muted); font-size: 10px; padding: 0 14px 12px; }
@@ -3223,6 +3230,18 @@
       "Qty selesai": "Qty completed",
       "Qty kurang": "Qty remaining",
       "Progres SO berdasarkan total quantity Master VEF": "Stock Opname progress based on total VEF Master quantity",
+      "Sudah tersinkron": "Synced",
+      "Sedang disinkronkan": "Syncing",
+      "Belum tersinkron": "Not synced yet",
+      "Belum tersinkron · tersimpan lokal": "Not synced yet · saved locally",
+      "Offline · data terakhir tersinkron": "Offline · last synced data",
+      "Koneksi belum stabil": "Connection is unstable",
+      "Data sesi ini tersimpan di server.": "This session's data is saved on the server.",
+      "Perubahan sesi ini sedang dikirim ke server.": "This session's changes are being sent to the server.",
+      "Perubahan sesi ini belum dikonfirmasi tersimpan di server.": "This session's changes have not yet been confirmed as saved on the server.",
+      "Perubahan sesi ini tersimpan di browser ini dan menunggu sinkronisasi.": "This session's changes are saved in this browser and are waiting to sync.",
+      "Koneksi terputus; data terakhir sesi ini sudah tersinkron.": "Connection lost; this session's last data was synced.",
+      "Server belum dapat memverifikasi apakah ada perubahan terbaru untuk sesi ini.": "The server could not verify whether this session has newer changes.",
       "Ganti tema warna ke burgundy": "Switch accent color to burgundy",
       "Aktifkan dark mode": "Enable dark mode",
       "Stock Opname berhasil disimpan": "Stock Opname saved successfully",
@@ -4777,8 +4796,12 @@
     let saveInProgress = false;
     let savePending = false;
     let offlineCacheDatabasePromise = null;
+    let offlineCacheWriteQueue = Promise.resolve();
     let offlineCacheWriteTimer = null;
     let offlineCacheWriteFailureReported = false;
+    let offlineCacheSavedState = "";
+    let offlineCacheSavedStateUserId = "";
+    let dashboardSyncRefreshTimer = null;
     let auditHistoryRows = [];
     let auditHistoryOffset = 0;
     let auditHistoryTotal = 0;
@@ -5860,6 +5883,8 @@
       return removal;
     }
     async function loadOfflineSyncCache(userId) {
+      offlineCacheSavedState = "";
+      offlineCacheSavedStateUserId = userId;
       let cache;
       try {
         cache = await readOfflineCacheRecord(userId);
@@ -5875,6 +5900,7 @@
         }
         const cachedState = normalizeSharedState(cache.state);
         const baseState = normalizeSharedState(cache.baseState || cache.state);
+        offlineCacheSavedState = stableSerialize(cachedState);
         return {
           state: cachedState,
           baseState,
@@ -5890,33 +5916,58 @@
     }
     async function writeCurrentOfflineSyncCache(userId) {
       if (authSession?.user?.id !== userId || !sharedStateReady || !lastSyncedState) return;
+      let currentSerialized;
+      let cacheRecord;
       try {
         const currentState = serializeSharedState();
-        const currentSerialized = stableSerialize(currentState);
-        await writeOfflineCacheRecord(userId, {
+        currentSerialized = stableSerialize(currentState);
+        cacheRecord = {
           version: 1,
           baseVersion: remoteVersion,
           baseState: currentSerialized === lastSyncedState ? null : JSON.parse(lastSyncedState),
           state: currentState,
           updatedAt: new Date().toISOString()
-        });
-        offlineCacheWriteFailureReported = false;
-        if (currentSerialized !== stableSerialize(serializeSharedState())) {
-          persistOfflineSyncCache();
-          return;
-        }
-        try {
-          localStorage.removeItem(LEGACY_STORAGE_KEY);
-        } catch (error) {
-          console.warn("Data workspace lama tidak dapat dihapus setelah dipindahkan ke IndexedDB:", error);
-        }
+        };
       } catch (error) {
-        console.error("Cache sinkronisasi lokal gagal disimpan:", error);
+        console.error("Cache sinkronisasi lokal gagal disiapkan:", error);
         if (!offlineCacheWriteFailureReported) {
           offlineCacheWriteFailureReported = true;
-          notify("Cache offline gagal disimpan. Perubahan belum memiliki cadangan lokal; tetap online dan ekspor data sebelum menutup aplikasi.");
+          notify("Cache offline gagal disiapkan. Perubahan belum memiliki cadangan lokal; tetap online dan ekspor data sebelum menutup aplikasi.");
         }
+        scheduleDashboardSyncIndicatorRefresh();
+        return;
       }
+      const writeTask = offlineCacheWriteQueue.catch((error) => {
+        console.error("Antrean cache sinkronisasi lokal gagal:", error);
+      }).then(async () => {
+        try {
+          await writeOfflineCacheRecord(userId, cacheRecord);
+          if (authSession?.user?.id === userId) {
+            offlineCacheSavedState = currentSerialized;
+            offlineCacheSavedStateUserId = userId;
+            offlineCacheWriteFailureReported = false;
+          }
+          if (currentSerialized !== stableSerialize(serializeSharedState())) {
+            if (authSession?.user?.id === userId && sharedStateReady) persistOfflineSyncCache();
+            return;
+          }
+          try {
+            localStorage.removeItem(LEGACY_STORAGE_KEY);
+          } catch (error) {
+            console.warn("Data workspace lama tidak dapat dihapus setelah dipindahkan ke IndexedDB:", error);
+          }
+        } catch (error) {
+          console.error("Cache sinkronisasi lokal gagal disimpan:", error);
+          if (!offlineCacheWriteFailureReported) {
+            offlineCacheWriteFailureReported = true;
+            notify("Cache offline gagal disimpan. Perubahan belum memiliki cadangan lokal; tetap online dan ekspor data sebelum menutup aplikasi.");
+          }
+        } finally {
+          scheduleDashboardSyncIndicatorRefresh();
+        }
+      });
+      offlineCacheWriteQueue = writeTask;
+      return writeTask;
     }
     function flushOfflineSyncCache() {
       const userId = authSession?.user?.id;
@@ -5939,6 +5990,7 @@
       if (workspace) workspace.data = snapshotWorkspaceData(state);
       storeLocalWorkspaceId(state.currentWorkspaceId);
       persistOfflineSyncCache();
+      scheduleDashboardSyncIndicatorRefresh();
     }
     const persist = () => {
       persistLocalState();
@@ -7274,6 +7326,7 @@
       }
       if (navigator.onLine === false) return;
       saveInProgress = true;
+      scheduleDashboardSyncIndicatorRefresh();
       const savingUserId = authSession.user.id;
       try {
         persistLocalState();
@@ -7376,6 +7429,7 @@
         if (isTransientSyncError(error)) scheduleSharedSyncRetry("write");
       } finally {
         saveInProgress = false;
+        scheduleDashboardSyncIndicatorRefresh();
         if (savePending && authSession && sharedStateReady) {
           savePending = false;
           clearTimeout(syncTimer);
@@ -7454,6 +7508,7 @@
         if (isTransientSyncError(error)) scheduleSharedSyncRetry("read");
       } finally {
         refreshInProgress = false;
+        scheduleDashboardSyncIndicatorRefresh();
         processPendingSharedStateRefresh();
       }
     }
@@ -7469,9 +7524,13 @@
       else void refreshSharedState();
     }
     window.addEventListener("offline", () => {
+      scheduleDashboardSyncIndicatorRefresh();
       if (authSession && sharedStateReady) notify("Koneksi terputus. Sinkronisasi akan dicoba lagi saat koneksi pulih; ekspor data sebelum menutup aplikasi.");
     });
-    window.addEventListener("online", () => resumeSharedStateSync(true));
+    window.addEventListener("online", () => {
+      scheduleDashboardSyncIndicatorRefresh();
+      resumeSharedStateSync(true);
+    });
     window.addEventListener("pageshow", resumeSharedStateSync);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
@@ -11252,6 +11311,11 @@
     }
 
     function renderDashboard() {
+      const syncedSharedState = lastSyncedState ? JSON.parse(lastSyncedState) : null;
+      const currentSerializedState = lastSyncedState ? stableSerialize(serializeSharedState()) : "";
+      const localCacheIsCurrent = Boolean(authSession?.user?.id
+        && offlineCacheSavedStateUserId === authSession.user.id
+        && offlineCacheSavedState === currentSerializedState);
       const recordedSessions = state.sessions.filter((session) => session?.snapshot);
       const recordedBrands = [...new Set(recordedSessions.map((session) => session.workspaceName).filter(Boolean))]
         .sort((a, b) => a.localeCompare(b, "id-ID"));
@@ -11276,7 +11340,11 @@
       }).join("");
       const workspaceStats = state.workspaces
         .filter((workspace) => workspace.data.activeSession.status === "active" && workspaceHasStarted(workspace))
-        .map((workspace) => ({ workspace, stats: getWorkspaceDashboardStats(workspace) }));
+        .map((workspace) => ({
+          workspace,
+          stats: getWorkspaceDashboardStats(workspace),
+          syncStatus: getWorkspaceSyncIndicator(workspace, syncedSharedState, localCacheIsCurrent)
+        }));
       const total = workspaceStats.reduce((sum, item) => ({
         active: sum.active + 1,
         products: sum.products + item.stats.products,
@@ -11329,13 +11397,14 @@
           <span class="dashboard-summary-column-label" title="${name}">${name}</span>
         </div>`;
       }).join("");
-      const chartRows = workspaceStats.map(({ workspace, stats }) => {
+      const chartRows = workspaceStats.map(({ workspace, stats, syncStatus }) => {
         const brandIcon = renderWorkspaceBrandIcon(workspace.name);
         return `<div class="dashboard-chart-row${brandIcon ? " has-brand-logo" : ""}">
         ${brandIcon}
         <span class="dashboard-chart-name" data-user-content title="${escapeHtml(workspace.name)}">${escapeHtml(workspace.name || "Tanpa nama")}</span>
         <div class="dashboard-bar-track" role="progressbar" aria-label="Progres quantity ${escapeHtml(workspace.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progressBarPercent(stats.quantityProgress)}"><div class="dashboard-bar-fill" style="width:${progressBarPercent(stats.quantityProgress)}%"></div></div>
         <span class="dashboard-chart-count">${formatNumber(stats.quantityProgress)}% · ${formatNumber(stats.totalQuantity)}/${formatNumber(stats.targetQuantity)} Qty</span>
+        <span class="dashboard-sync-status" data-sync-workspace="${escapeHtml(workspace.id)}" data-sync-state="${syncStatus.state}" aria-label="${escapeHtml(`Status sinkronisasi ${workspace.name || "sesi ini"}: ${syncStatus.label}`)}" title="${escapeHtml(syncStatus.title)}">${escapeHtml(syncStatus.label)}</span>
       </div>`;
       }).join("");
       return `${navMarkup()}<div class="dashboard-page">
@@ -11374,6 +11443,79 @@
           <article class="dashboard-panel dashboard-recorded-brands"><header class="dashboard-panel-head"><div><div class="dashboard-panel-title">5 Brand Terbaru di SO Record</div><div class="dashboard-panel-subtitle">Brand terakhir yang sudah direkam beserta logonya.</div></div><span class="dashboard-chart-tag">${recentRecordedBrands.length} brand</span></header>${recentRecordedBrandRows ? `<ul class="dashboard-recorded-list">${recentRecordedBrandRows}</ul>` : '<div class="dashboard-recorded-empty">Belum ada brand yang masuk ke SO Record.</div>'}</article>
         </section>
       </div>`;
+    }
+
+    function getWorkspaceSyncIndicator(workspace, syncedState, localCacheIsCurrent) {
+      const syncedWorkspace = syncedState?.workspaces?.find((item) => item.id === workspace.id);
+      const syncSnapshot = (item) => item && ({
+        id: item.id,
+        name: item.name || "",
+        month: item.month || "",
+        period: item.period || "",
+        picNames: Array.isArray(item.picNames) ? item.picNames : [],
+        startedAt: item.startedAt || "",
+        scheduleCreatedAt: item.scheduleCreatedAt || "",
+        scheduleOwnerUserId: item.scheduleOwnerUserId || "",
+        scheduleOwnerUsername: item.scheduleOwnerUsername || "",
+        uploadActivityAt: item.uploadActivityAt || "",
+        schedulePlaceholder: item.schedulePlaceholder === true,
+        data: item.data || {}
+      });
+      const hasUnsyncedChanges = !syncedWorkspace
+        || stableSerialize(syncSnapshot(workspace)) !== stableSerialize(syncSnapshot(syncedWorkspace));
+      if (hasUnsyncedChanges) {
+        if (saveInProgress) {
+          return { state: "syncing", label: "Sedang disinkronkan", title: "Perubahan sesi ini sedang dikirim ke server." };
+        }
+        return {
+          state: "pending",
+          label: localCacheIsCurrent ? "Belum tersinkron · tersimpan lokal" : "Belum tersinkron",
+          title: localCacheIsCurrent
+            ? "Perubahan sesi ini tersimpan di browser ini dan menunggu sinkronisasi."
+            : "Perubahan sesi ini belum dikonfirmasi tersimpan di server."
+        };
+      }
+      if (!navigator.onLine) {
+        return {
+          state: "offline",
+          label: "Offline · data terakhir tersinkron",
+          title: "Koneksi terputus; data terakhir sesi ini sudah tersinkron."
+        };
+      }
+      if (syncFailureCounts.read > 0) {
+        return {
+          state: "pending",
+          label: "Koneksi belum stabil",
+          title: "Server belum dapat memverifikasi apakah ada perubahan terbaru untuk sesi ini."
+        };
+      }
+      return { state: "synced", label: "Sudah tersinkron", title: "Data sesi ini tersimpan di server." };
+    }
+
+    function updateDashboardSyncIndicators() {
+      const indicators = document.querySelectorAll("[data-sync-workspace]");
+      if (!indicators.length) return;
+      const syncedState = lastSyncedState ? JSON.parse(lastSyncedState) : null;
+      const currentSerializedState = lastSyncedState ? stableSerialize(serializeSharedState()) : "";
+      const localCacheIsCurrent = Boolean(authSession?.user?.id
+        && offlineCacheSavedStateUserId === authSession.user.id
+        && offlineCacheSavedState === currentSerializedState);
+      indicators.forEach((indicator) => {
+        const workspace = state.workspaces.find((item) => item.id === indicator.dataset.syncWorkspace);
+        if (!workspace) return;
+        const status = getWorkspaceSyncIndicator(workspace, syncedState, localCacheIsCurrent);
+        indicator.dataset.syncState = status.state;
+        indicator.textContent = translateText(status.label);
+        indicator.title = status.title;
+        indicator.setAttribute("aria-label", translateText(`Status sinkronisasi ${workspace.name || "sesi ini"}: ${status.label}`));
+        translateDocument(indicator);
+      });
+    }
+
+    function scheduleDashboardSyncIndicatorRefresh() {
+      if (!document.querySelector("[data-sync-workspace]")) return;
+      clearTimeout(dashboardSyncRefreshTimer);
+      dashboardSyncRefreshTimer = setTimeout(updateDashboardSyncIndicators, 0);
     }
 
     function archivedSessionMonth(session) {
